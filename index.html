@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dynamische Präsentation</title>
+  <style>
+    :root{
+      --bg: #0f172a;         /* Slate-900 */
+      --fg: #e2e8f0;         /* Slate-200 */
+      --muted: #94a3b8;      /* Slate-400 */
+      --accent: #22d3ee;     /* Cyan-400 */
+      --accent-2:#a78bfa;    /* Violet-400 */
+      --card: #111827;       /* Gray-900 */
+      --shadow: 0 20px 60px rgba(0,0,0,.35);
+    }
+    .theme-light{
+      --bg: #ffffff;
+      --fg: #0f172a;
+      --muted: #475569;
+      --accent:#2563eb;
+      --accent-2:#16a34a;
+      --card:#f8fafc;
+      --shadow: 0 20px 60px rgba(2,6,23,.08);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(80vw 80vh at 70% 20%, rgba(34,211,238,.08), transparent 50%),
+                  radial-gradient(80vw 80vh at 10% 80%, rgba(167,139,250,.10), transparent 50%),
+                  var(--bg);
+      color:var(--fg);
+      overflow:hidden;
+    }
+
+    /* Deck layout */
+    .deck{
+      position:fixed; inset: 0;
+      display:grid; place-items:center;
+      padding: 4vmin 5vmin 10vmin; /* Platz für Progress-Bar */
+      gap:0;
+    }
+    .slide{
+      width:min(1100px, 92vw);
+      height:min(640px, 72vh);
+      background:linear-gradient(180deg, color-mix(in srgb, var(--card) 85%, transparent), var(--card));
+      border-radius:24px;
+      box-shadow: var(--shadow);
+      border:1px solid color-mix(in srgb, var(--card) 80%, var(--fg) 20%);
+      padding:48px 56px;
+      display:none;
+      position:relative;
+      overflow:hidden;
+    }
+    .slide.current{display:block; animation:fadeIn .28s ease-out}
+    @keyframes fadeIn{from{opacity:.6; transform:translateY(6px)} to{opacity:1; transform:translateY(0)}}
+
+    /* Typography */
+    h1{font-size: clamp(32px, 5.2vmin, 56px); line-height:1.05; margin:0 0 24px}
+    h2{font-size: clamp(24px, 3.6vmin, 36px); margin:0 0 18px}
+    p,li{font-size: clamp(16px, 2.2vmin, 22px); color:var(--fg); opacity:.95}
+    .muted{color:var(--muted)}
+
+    /* Accent headline underline */
+    .underline{
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+    }
+
+    /* Grid helpers */
+    .two-col{display:grid; grid-template-columns: 1.2fr 1fr; gap:28px}
+    @media (max-width:900px){ .two-col{grid-template-columns:1fr; } }
+
+    /* Code block */
+    pre{
+      background: #0b1020;
+      color:#e5e7eb;
+      padding:16px 18px;
+      border-radius:12px;
+      overflow:auto;
+      border:1px solid #1e293b;
+      font-size: clamp(12px, 1.9vmin, 16px);
+    }
+
+    /* Steps */
+    .step{opacity:0; transform: translateY(8px); transition: .28s ease; }
+    .step.visible{opacity:1; transform:none}
+
+    /* Footer HUD */
+    .hud{
+      position:fixed; left:0; right:0; bottom:0;
+      padding:10px 16px;
+      display:flex; align-items:center; gap:14px;
+      color:var(--muted);
+      user-select:none;
+    }
+    .progress{
+      flex:1; height:6px; border-radius:999px; overflow:hidden;
+      background: color-mix(in srgb, var(--fg) 12%, transparent);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 10%, transparent);
+    }
+    .progress > i{
+      display:block; height:100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      width:0%;
+      transition: width .25s ease;
+    }
+    .counter{font-variant-numeric: tabular-nums; font-size:14px}
+    .hint{font-size:13px}
+
+    /* Link Button */
+    .btn{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 14px; border-radius:10px;
+      border:1px solid color-mix(in srgb, var(--fg) 18%, transparent);
+      color:var(--fg); text-decoration:none;
+      background: color-mix(in srgb, var(--card) 85%, transparent);
+    }
+    .btn:hover{border-color: color-mix(in srgb, var(--fg) 28%, transparent)}
+
+    /* Print to PDF */
+    @media print{
+      body{background:white}
+      .deck{display:block; padding:0}
+      .slide{display:block; page-break-after:always; width:auto; height: auto; border-radius:0; box-shadow:none; border:none}
+      .hud{display:none}
+    }
+  </style>
+</head>
+<body class="" id="root">
+  <main class="deck" id="deck" tabindex="0" aria-label="Präsentation (Pfeiltasten zur Navigation)">
+
+    <!-- Slide 1 -->
+    <section class="slide current" data-title="Titel">
+      <h1><span class="underline">Dynamische Präsentation</span><br/>mit HTML, CSS & JS</h1>
+      <p class="muted">Erstellt von Kristian · <span id="today"></span></p>
+      <div style="position:absolute; right:28px; bottom:28px; display:flex; gap:8px;">
+        <a class="btn" href>
+        <button class="btn" id="toggleTheme" type="button" title="Theme umschalten (T)">Theme</button>
+      </div>
+    </section>
+
+    <!-- Slide 2 -->
+    <section class="slide" data-title="Features">
+      <h2>Was ist drin?</h2>
+      <ul>
+        <li class="step">Navigation: Pfeiltasten, Klick/Touch</li>
+        <li class="step">Stufen/Steps pro Slide: Elemente mit <code>.step</code></li>
+        <li class="step">Progress-Bar & Zähler</li>
+        <li class="step">Direktlink via URL-Hash (z. B. <code>#3</code>)</li>
+        <li class="step">Fullscreen (Taste <b>F</b>) & Theme (Taste <b>T</b>)</li>
+        <li class="step">Drucken/als PDF exportieren (Strg/Cmd + P)</li>
+      </ul>
+    </section>
+
+    <!-- Slide 3 -->
+    <section class="slide two-col" data-title="Beispiel">
+      <div>
+        <h2>Live-Demo: Steps</h2>
+        <p>Jeder Klick blendet den nächsten Punkt ein.</p>
+        <ol>
+          <li class="step">Erster Punkt erscheint</li>
+          <li class="step">Zweiter Punkt erscheint</li>
+          <li class="step">Dritter Punkt erscheint</li>
+        </ol>
+      </div>
+      <div>
+        <h2>Code-Snippet</h2>
+        <pre><code>&lt;li class="step"&gt;…&lt;/li&gt;</code></pre>
+        <p class="muted">Kein Framework nötig. Sauber und leicht zu erweitern.</p>
+      </div>
+    </section>
+
+    <!-- Slide 4 -->
+    <section class="slide" data-title="Code einbetten">
+      <h2>Code Beispiel (HTML/CSS/JS)</h2>
+      <pre><code>&lt;section class="slide"&gt;
+  &lt;h2&gt;Mein Slide&lt;/h2&gt;
+  &lt;p class="step"&gt;Erscheint als Step&lt;/p&gt;
+&lt;/section&gt;</code></pre>
+      <p class="muted">Füge einfach weitere <code>&lt;section class="slide"&gt;</code>-Blöcke hinzu.</p>
+    </section>
+
+    <!-- Slide 5 -->
+    <section class="slide" data-title="Danke">
+      <h2>Fragen oder nächste Schritte?</h2>
+      <p>• Branding/Logo einbauen • Firmenfarben • Auto-Play • Timer • Speaker Notes</p>
+      <p>Drücke <b>F</b> für Fullscreen oder <b>T</b> für Theme.</p>
+      #1Zurück zum Start</a>
+    </section>
+  </main>
+
+  <!-- HUD -->
+  <footer class="hud" aria-hidden="true">
+    <div class="progress" aria-label="Fortschritt"><i id="bar"></i></div>
+    <div class="counter"><span id="idx">1</span>/<span id="total">5</span></div>
+    <div class="hint">←/→, Klick/Touch · F = Fullscreen · T = Theme</div>
+  </footer>
+
+  <script>
+    (() => {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const total = slides.length;
+      const deck = document.getElementById('deck');
+      const bar = document.getElementById('bar');
+      const idxEl = document.getElementById('idx');
+      const totalEl = document.getElementById('total');
+      const toggleThemeBtn = document.getElementById('toggleTheme');
+      const root = document.getElementById('root');
+
+      totalEl.textContent = total.toString();
+      document.getElementById('today').textContent =
+        new Date().toLocaleDateString('de-CH', { year:'numeric', month:'long', day:'numeric' });
+
+      // Restore theme preference
+      const savedTheme = localStorage.getItem('theme') || 'dark';
+      if (savedTheme === 'light') root.classList.add('theme-light');
+
+      function currentIndex(){
+        const hash = window.location.hash.replace('#','');
+        const i = parseInt(hash, 10);
+        if (!isNaN(i) && i >= 1 && i <= total) return i-1;
+        // find first .current
+        const found = slides.findIndex(s => s.classList.contains('current'));
+        return found >= 0 ? found : 0;
+      }
+
+      function setIndex(i, {fromClick=false} = {}){
+        i = Math.max(0, Math.min(total-1, i));
+        slides.forEach((s, k) => {
+          s.classList.toggle('current', k === i);
+          // reset steps when leaving slide
+          if (k !== i){
+            s.querySelectorAll('.step').forEach(el => el.classList.remove('visible'));
+          }
+        });
+        const steps = slides[i].querySelectorAll('.step');
+        // if navigating via hash or keyboard, ensure first render shows no steps yet
+        if (!fromClick){
+          steps.forEach(el => el.classList.remove('visible'));
+        }
+        idxEl.textContent = (i+1).toString();
+        const progress = ((i) / (total-1 || 1)) * 100;
+        bar.style.width = progress + '%';
+        if (window.location.hash !== `#${i+1}`) {
+          history.replaceState(null, '', `#${i+1}`);
+        }
+        // focus for key events
+        deck.focus({preventScroll:true});
+      }
+
+      function next(){
+        const i = currentIndex();
+        const slide = slides[i];
+        const steps = Array.from(slide.querySelectorAll('.step'));
+        const unseen = steps.find(el => !el.classList.contains('visible'));
+        if (unseen){
+          unseen.classList.add('visible');
+          return; // do not change slide until all steps are shown
+        }
+        setIndex(i+1);
+      }
+      function prev(){
+        const i = currentIndex();
+        const slide = slides[i];
+        const steps = Array.from(slide.querySelectorAll('.step'));
+        const seen = steps.filter(el => el.classList.contains('visible'));
+        if (seen.length){
+          seen[seen.length-1].classList.remove('visible');
+          return; // go back through steps first
+        }
+        setIndex(i-1);
+      }
+
+      // Init from URL hash
+      window.addEventListener('hashchange', () => setIndex(currentIndex()));
+      setIndex(currentIndex());
+
+      // Keyboard controls
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowRight','PageDown','Space'].includes(e.key)) { e.preventDefault(); next(); }
+        if (['ArrowLeft','PageUp','Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+        if (e.key.toLowerCase() === 'f'){
+          const el = document.documentElement;
+          if (!document.fullscreenElement) el.requestFullscreen?.();
+          else document.exitFullscreen?.();
+        }
+        if (e.key.toLowerCase() === 't'){
+          root.classList.toggle('theme-light');
+          localStorage.setItem('theme', root.classList.contains('theme-light') ? 'light' : 'dark');
+        }
+      });
+
+      // Click/Touch = next
+      deck.addEventListener('click', (e) => {
+        // Avoid clicking buttons/links inside
+        const tag = (e.target.closest('a,button') || {}).tagName;
+        if (tag === 'A' || tag === 'BUTTON') return;
+        next();
+      }, {passive:true});
+
+      // Prevent overscroll on touch
+      deck.addEventListener('touchmove', (e)=>{ e.preventDefault(); }, {passive:false});
+
+      // Theme toggle button
+      toggleThemeBtn?.addEventListener('click', () => {
+        root.classList.toggle('theme-light');
+        localStorage.setItem('theme', root.classList.contains('theme-light') ? 'light' : 'dark');
+      });
+
+      // Ensure first step visible on first manual click
+      deck.addEventListener('mousedown', () => {
+        const i = currentIndex();
+        const firstStep = slides[i].querySelector('.step');
+        if (firstStep && !firstStep.classList.contains('visible')){
+          // Mark that click originated the reveal so setIndex won't reset
+          firstStep.classList.add('visible');
+        }
+      }, {once:true});
+    })();
+  </script>
+</body>
+</html>
